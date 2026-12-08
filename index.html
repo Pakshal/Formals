@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171714">
+  <meta name="description" content="Real-time fabric try-on for Indian tailoring">
+  <title>Formals — Live Fabric Studio</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Formals home"><span class="brand-mark">F</span><span>FORMALS</span></a>
+    <div class="store"><span class="pulse"></span> Studio preview</div>
+    <button class="quiet" id="resetBtn" type="button">Reset look</button>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">VIRTUAL TAILORING STUDIO</p><h1>See the cloth.<br><em>Feel the look.</em></h1></div>
+      <p class="lede">Move across a fabric to try it instantly. No generate button. No repeated photo upload.</p>
+    </section>
+
+    <section class="studio" aria-label="Virtual try-on studio">
+      <aside class="rail panel">
+        <div class="section-label"><span>01</span> Customer view</div>
+        <div class="segmented" role="group" aria-label="Customer visualization mode">
+          <button class="active" data-view="avatar" type="button">Saved avatar</button>
+          <button data-view="live" type="button">Live mirror</button>
+        </div>
+
+        <div class="section-label"><span>02</span> Garment</div>
+        <div class="garment-grid" id="garmentGrid"></div>
+
+        <div class="section-label"><span>03</span> Apply fabric to</div>
+        <div class="slot-list" id="slotList">
+          <button class="slot active" data-slot="upper" type="button"><i class="slot-dot upper"></i><span>Upper wear<small>Shirt / kurta / blouse</small></span><b>✓</b></button>
+          <button class="slot" data-slot="lower" type="button"><i class="slot-dot lower"></i><span>Lower wear<small>Trouser / pajama / skirt</small></span><b>✓</b></button>
+          <button class="slot" data-slot="outer" type="button"><i class="slot-dot outer"></i><span>Outerwear<small>Jacket / dupatta</small></span><b>✓</b></button>
+        </div>
+
+        <div class="command-box">
+          <label for="commandInput">Tell the tailor</label>
+          <div><input id="commandInput" placeholder="Change my pants to black" autocomplete="off"><button id="micBtn" type="button" aria-label="Use voice command">⌁</button><button id="sendBtn" type="button" aria-label="Apply command">→</button></div>
+          <p id="commandReply" aria-live="polite">Try “Use this fabric for the shirt.”</p>
+        </div>
+      </aside>
+
+      <section class="preview panel" aria-label="Customer preview">
+        <div class="preview-head">
+          <div><span class="status-dot"></span><b id="viewLabel">Saved avatar</b><small id="trackingLabel">Ready for instant preview</small></div>
+          <div class="mode-toggle"><button class="active" data-render="fast" type="button">Fast</button><button data-render="enhanced" type="button">Enhanced</button></div>
+        </div>
+
+        <div class="stage" id="stage">
+          <video id="camera" autoplay muted playsinline></video>
+          <svg id="avatar" viewBox="0 0 540 720" role="img" aria-label="Tailoring avatar wearing selected fabrics">
+            <defs><pattern id="upperPattern" width="28" height="28" patternUnits="userSpaceOnUse"></pattern><pattern id="lowerPattern" width="28" height="28" patternUnits="userSpaceOnUse"></pattern><pattern id="outerPattern" width="28" height="28" patternUnits="userSpaceOnUse"></pattern></defs>
+            <ellipse class="shadow" cx="270" cy="683" rx="115" ry="18"/>
+            <circle class="skin" cx="270" cy="105" r="58"/><path class="hair" d="M213 103c2-53 27-75 66-68 37 7 54 36 45 76-10-24-24-40-49-48-16 19-37 31-62 40z"/><path class="skin" d="M250 150h40v42h-40z"/>
+            <path class="lower garment" d="M207 417h126l34 241h-71l-26-177-26 177h-71z" fill="url(#lowerPattern)"/>
+            <path class="skin" d="M185 247l-46 203 28 8 72-177zm170 0 46 203-28 8-72-177z"/>
+            <path class="upper garment" id="avatarUpper" d="M206 183l44-17h40l44 17 38 82-42 20-11-36v175H221V249l-11 36-42-20z" fill="url(#upperPattern)"/>
+            <path class="outer garment hidden" id="avatarOuter" d="M207 183l44-17 19 28 20-28 44 17 18 61-36 14-16-44-10 210h-40l-10-210-16 44-36-14z" fill="url(#outerPattern)" opacity=".88"/>
+            <path class="seam" d="M270 194v225M225 245h90"/><circle class="button" cx="281" cy="230" r="3"/><circle class="button" cx="281" cy="256" r="3"/><circle class="button" cx="281" cy="282" r="3"/>
+          </svg>
+          <svg id="liveOverlay" viewBox="0 0 640 480" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="liveUpperPattern" width="28" height="28" patternUnits="userSpaceOnUse"></pattern><pattern id="liveLowerPattern" width="28" height="28" patternUnits="userSpaceOnUse"></pattern><pattern id="liveOuterPattern" width="28" height="28" patternUnits="userSpaceOnUse"></pattern></defs><path id="liveUpper" fill="url(#liveUpperPattern)"/><path id="liveLower" fill="url(#liveLowerPattern)"/><path id="liveOuter" fill="url(#liveOuterPattern)"/></svg>
+          <div class="camera-empty" id="cameraEmpty"><span>◉</span><h2>Turn on your mirror</h2><p>Your camera stays on this device. Pose tracking begins after permission.</p><button id="cameraBtn" class="primary" type="button">Enable camera</button></div>
+          <div class="fabric-toast"><span id="toastSwatch"></span><div><small>NOW WEARING</small><b id="toastName">Indigo Pinstripe</b></div><em id="latency">24 ms</em></div>
+          <div class="enhancing" id="enhancing"><span></span><b>Refining drape…</b><small>Preview remains interactive</small></div>
+        </div>
+
+        <div class="metrics" aria-label="Performance metrics">
+          <div><span>Texture switch</span><b id="textureMetric">24 ms</b></div><div><span>Tracking</span><b id="trackingMetric">—</b></div><div><span>Preview</span><b>60 fps</b></div><div><span>AI enhancement</span><b id="aiMetric">Not connected</b></div>
+        </div>
+      </section>
+
+      <aside class="fabrics panel">
+        <div class="fabric-heading"><div><p class="section-label"><span>04</span> Fabric wall</p><h2>Choose your cloth</h2></div><b id="fabricCount">24</b></div>
+        <div class="filters" id="filters"><button class="active" data-filter="all">All</button><button data-filter="formal">Formal</button><button data-filter="ethnic">Ethnic</button><button data-filter="linen">Linen</button></div>
+        <div class="fabric-grid" id="fabricGrid" aria-label="Fabric choices"></div>
+        <div class="hint"><span>↖</span><p><b>Hover to preview</b><br>Tap once on touch devices</p></div>
+      </aside>
+    </section>
+
+    <section class="comparison">
+      <div><p class="eyebrow">TWO-SPEED PIPELINE</p><h2>Instant first.<br>Realism when ready.</h2></div>
+      <div class="compare-card"><b>01</b><h3>Fast render</h3><p>Prepared garment geometry swaps material textures immediately. Best for browsing many fabrics.</p><span>&lt;200 ms target</span></div>
+      <div class="compare-card accent"><b>02</b><h3>AI enhanced</h3><p>A future streaming provider can refine folds and occlusion asynchronously without blocking the mirror.</p><span>Provider integration point</span></div>
+    </section>
+  </main>
+  <footer><span>FORMALS / VIRTUAL TAILORING</span><p>Prototype — fit and colour are indicative, not a substitute for a physical fitting.</p></footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
